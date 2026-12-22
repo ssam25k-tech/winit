@@ -106,3 +106,7 @@ changelog entry.
   the callback has been pending for a second on a window that had input, focus or a configure
   since, `RedrawRequested` goes ahead without it. A window that is hidden or suspended keeps
   waiting.
+- On Windows, `MonitorHandle::name` and `MonitorHandle::size` no longer panic when the monitor went
+  away (unplugged, switched to another computer or asleep): the name is `None` and the size 0 × 0.
+  `current_monitor` and `primary_monitor` return `None` for such a monitor, and a window that enters
+  fullscreen on it covers the monitor nearest to the window instead of panicking.
