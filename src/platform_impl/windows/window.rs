@@ -731,7 +731,9 @@ impl Window {
             match (&old_fullscreen, &fullscreen) {
                 (_, Some(Fullscreen::Exclusive(video_mode))) => {
                     let monitor = video_mode.monitor();
-                    let monitor_info = monitor::get_monitor_info(monitor.hmonitor()).unwrap();
+                    let Ok(monitor_info) = monitor::get_monitor_info(monitor.hmonitor()) else {
+                        return;
+                    };
 
                     let res = unsafe {
                         ChangeDisplaySettingsExW(
@@ -821,17 +823,19 @@ impl Window {
                         Fullscreen::Borderless(None) => monitor::current_monitor(window),
                     };
 
-                    let position: (i32, i32) = monitor.position().into();
-                    let size: (u32, u32) = monitor.size().into();
+                    // Without a monitor to cover, the window keeps its bounds.
+                    let Some(rect) = monitor::fullscreen_rect(&monitor, window) else {
+                        return;
+                    };
 
                     unsafe {
                         SetWindowPos(
                             window,
                             0,
-                            position.0,
-                            position.1,
-                            size.0 as i32,
-                            size.1 as i32,
+                            rect.left,
+                            rect.top,
+                            rect.right - rect.left,
+                            rect.bottom - rect.top,
                             SWP_ASYNCWINDOWPOS | SWP_NOZORDER,
                         );
                         InvalidateRgn(window, 0, false.into());
@@ -886,7 +890,7 @@ impl Window {
 
     #[inline]
     pub fn current_monitor(&self) -> Option<MonitorHandle> {
-        Some(monitor::current_monitor(self.hwnd()))
+        monitor::current_monitor(self.hwnd()).if_connected()
     }
 
     #[inline]
