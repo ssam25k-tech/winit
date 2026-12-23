@@ -732,6 +732,12 @@ impl Window {
                 (_, Some(Fullscreen::Exclusive(video_mode))) => {
                     let monitor = video_mode.monitor();
                     let Ok(monitor_info) = monitor::get_monitor_info(monitor.hmonitor()) else {
+                        // Not entered: the window is still in the state it was in, unless a call
+                        // made meanwhile asked for another one.
+                        let mut window_state_lock = window_state.lock().unwrap();
+                        if window_state_lock.fullscreen == fullscreen {
+                            window_state_lock.fullscreen.clone_from(&old_fullscreen);
+                        }
                         return;
                     };
 

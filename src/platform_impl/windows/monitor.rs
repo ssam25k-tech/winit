@@ -298,6 +298,30 @@ mod tests {
     }
 
     #[test]
+    fn exclusive_fullscreen_on_a_gone_monitor_is_not_recorded() {
+        use crate::platform::windows::EventLoopBuilderExtWindows;
+        use crate::window::Fullscreen;
+
+        let event_loop = crate::event_loop::EventLoop::builder().with_any_thread(true).build();
+        let event_loop = event_loop.unwrap();
+        #[allow(deprecated)]
+        let window = event_loop
+            .create_window(crate::window::Window::default_attributes().with_visible(false))
+            .unwrap();
+        let video_mode = RootVideoModeHandle {
+            video_mode: VideoModeHandle {
+                size: (640, 480),
+                bit_depth: 32,
+                refresh_rate_millihertz: 60_000,
+                monitor: gone(),
+                native_video_mode: Box::new(unsafe { mem::zeroed() }),
+            },
+        };
+        window.set_fullscreen(Some(Fullscreen::Exclusive(video_mode)));
+        assert_eq!(window.fullscreen(), None);
+    }
+
+    #[test]
     fn fullscreen_on_a_gone_monitor_covers_another_one() {
         let nearest = fullscreen_rect(&gone(), 0).unwrap();
         assert!(nearest.left < nearest.right && nearest.top < nearest.bottom);
